@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>웹툰 연출 노트</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 작업실 콘티 노트 — 경쾌하지만 정돈됨
+   IDEA: 굵은 컷 테두리와 스크린톤 망점이 있는 만화 원고지
+   PICTURE: 맨 위 '오늘의 연출 미션' 컷 + 세로로 쌓이는 기록 컷들
+   COLOUR and TYPE: 원고지 흰색, 먹색, 수정펜 빨강 / Black Han Sans + Noto Sans KR
+   LAYOUT: 폰 세로 한 줄, 아래 고정 + 기록 버튼, 시트형 편집 */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf6,#131313);--paper:light-dark(#fff,#1d1d1d);--ink:light-dark(#141414,#f2efe8);--mute:light-dark(#66635e,#a8a49c);--tone:light-dark(#d6d2ca,#3b3b3b);--soft:light-dark(#f2f0ea,#262626);--red:#ff3d2e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
+body.lock{overflow:hidden}
+h1,h2,h3,.bh{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;margin:0;line-height:1.15}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:22px 0 14px}
+.top h1{font-size:34px}
+.top h1 em{font-style:normal;color:var(--red)}
+.stats{display:flex;gap:14px;font-size:13px;color:var(--mute);white-space:nowrap}
+.stats b{display:block;font-size:22px;color:var(--ink);font-family:"Black Han Sans",sans-serif;font-weight:400;text-align:right}
+#status{font-size:13px;color:var(--mute);margin:-6px 0 10px}
+</style>
+<div class="wrap">
+  <header class="top">
+    <h1>연출 <em>노트</em></h1>
+    <div class="stats"><div><b id="sWeek">0</b>이번 주</div><div><b id="sStreak">0</b>연속 일</div><div><b id="sAll">0</b>전체</div></div>
+  </header>
+  <p id="status">노트를 불러오는 중…</p>
+</div>
+
+<style>
+.mission{position:relative;border:3px solid var(--ink);background:var(--paper);padding:18px 16px 16px;margin-bottom:22px;box-shadow:6px 6px 0 var(--ink)}
+.mission::before{content:"";position:absolute;inset:0;background:radial-gradient(var(--tone) 1.3px,transparent 1.5px) 0 0/7px 7px;clip-path:polygon(62% 0,100% 0,100% 100%,82% 100%);pointer-events:none}
+.mission small{position:relative;font-size:13px;font-weight:700;color:var(--red)}
+.bubble{position:relative;display:block;background:var(--paper);border:2.5px solid var(--ink);border-radius:26px;padding:14px 18px;margin:8px 0 14px;font-size:19px;font-weight:700;line-height:1.4;max-width:92%}
+.bubble::after{content:"";position:absolute;left:34px;bottom:-14px;width:18px;height:18px;background:var(--paper);border-right:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink);transform:skewX(30deg) rotate(45deg)}
+.mrow{position:relative;display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 16px;border:2.5px solid var(--ink);background:var(--paper);font-weight:700;border-radius:0}
+.btn.pri{background:var(--ink);color:var(--bg)}
+</style>
+<div class="wrap">
+  <section class="mission" aria-label="오늘의 연출 미션">
+    <small>오늘의 연출 미션</small>
+    <span class="bubble" id="mText"></span>
+    <div class="mrow"><button class="btn pri" id="mGo">이 미션 그리고 기록하기</button><button class="btn" id="mNext">다른 미션</button></div>
+  </section>
+</div>
+
+<style>
+.tabbar{display:flex;align-items:flex-start;gap:6px;margin-bottom:6px}
+.tabs{flex:1;display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;scroll-behavior:smooth;padding:2px 2px 12px;scrollbar-width:thin;scrollbar-color:var(--red) var(--soft)}
+.tabs::-webkit-scrollbar{height:6px}.tabs::-webkit-scrollbar-track{background:var(--soft)}.tabs::-webkit-scrollbar-thumb{background:var(--red)}
+.tabs button{scroll-snap-align:start}
+.arr{flex:none;width:40px;min-height:40px;margin-top:2px;border:2px solid var(--ink);background:var(--paper);font-weight:700;font-size:18px;line-height:1}
+.arr:disabled{opacity:.3;cursor:default}
+.tabs button{flex:none;min-height:40px;padding:0 14px;border:2px solid var(--ink);background:transparent;font-size:15px;font-weight:700}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tabs .fixtab{border-color:var(--red);color:var(--red)}
+.tabs .fixtab[aria-pressed=true]{background:var(--red);color:#fff}
+.search{display:flex;gap:8px;align-items:center;margin-bottom:14px}
+.search input{flex:1;min-height:44px;font-size:16px;padding:0 12px;border:2px solid var(--ink);background:var(--paper);border-radius:0}
+.pill{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 10px;background:var(--red);color:#fff;border:0;font-weight:700;font-size:14px}
+</style>
+<style>
+.quick{display:flex;gap:8px;align-items:stretch;margin-bottom:20px}
+.quick textarea{flex:1;min-height:52px;max-height:140px;font-size:16px;line-height:1.45;padding:12px 14px;border:2.5px solid var(--ink);border-radius:22px;background:var(--paper);resize:none}
+.quick button{flex:none;min-width:64px;border-radius:22px}
+.qlbl{display:block;font-weight:700;font-size:15px;margin-bottom:6px}
+.memo .cb{padding:16px 16px 12px}
+.memo q{display:block;font-size:19px;font-weight:700;line-height:1.45;margin:8px 0 2px;quotes:none;white-space:pre-wrap}
+.memo q::before{content:"“";color:var(--red);margin-right:2px}
+.dt .qbig{font-size:24px;font-weight:700;line-height:1.45;margin:10px 0 0;white-space:pre-wrap}
+</style>
+<div class="wrap">
+  <label class="qlbl" for="qm">한 줄 메모 — 깨달은 거 바로 적기</label>
+  <form class="quick" id="qf"><textarea id="qm" rows="1" maxlength="300" placeholder="컷의 순서는 정보의 순서, 숏의 흐름은 감정의 흐름"></textarea><button class="btn pri" type="submit">저장</button></form>
+</div>
+
+<div class="wrap">
+  <div class="tabbar"><button class="arr" id="tL" aria-label="왼쪽으로">‹</button><nav class="tabs" id="tabs" aria-label="종류"></nav><button class="arr" id="tR" aria-label="오른쪽으로">›</button></div>
+  <div class="search"><input id="q" type="search" placeholder="제목·메모·작품명 검색"><button class="pill" id="tagPill" hidden></button></div>
+</div>
+
+<style>
+.list{display:grid;gap:18px}
+.card{display:block;width:100%;text-align:left;padding:0;border:3px solid var(--ink);background:var(--paper)}
+.card img{display:block;width:100%;max-height:240px;object-fit:cover;border-bottom:3px solid var(--ink);background:var(--soft)}
+.cb{padding:12px 14px 14px}
+.meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.badge{background:var(--c);color:#fff;font-weight:700;padding:1px 8px;font-size:13px}
+.fixn{color:var(--red);font-weight:700}
+.card h3{font-size:21px;margin:6px 0 4px}
+.card p{margin:0;color:var(--mute);font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.tags span,.tags button{font-size:13px;padding:2px 8px;background:var(--soft);border:0}
+.empty{border:3px dashed var(--tone);padding:34px 20px;text-align:center;color:var(--mute)}
+.empty h3{color:var(--ink);font-size:22px;margin-bottom:6px}
+.fixitem{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:2.5px solid var(--ink);background:var(--paper)}
+.fixitem input{width:22px;height:22px;margin-top:3px;accent-color:var(--red);flex:none}
+.fixitem.done span{text-decoration:line-through;color:var(--mute)}
+.fixitem button{display:block;margin-top:2px;padding:0;border:0;background:none;font-size:13px;color:var(--mute);text-decoration:underline;min-height:28px}
+.sub{font-size:15px;font-weight:700;margin:6px 0 2px}
+.fab{position:fixed;right:max(18px,calc(50% - 302px));bottom:22px;z-index:5;min-height:58px;padding:0 24px;border:3px solid var(--ink);background:var(--red);color:#fff;font-size:18px;font-weight:700;box-shadow:5px 5px 0 var(--ink)}
+.fab:active{transform:translate(3px,3px);box-shadow:2px 2px 0 var(--ink)}
+</style>
+<main class="wrap"><div class="list" id="list"></div></main>
+<style>
+.bk{margin:28px auto 0;padding-top:18px;border-top:3px solid var(--ink)}
+.bk h3{font-size:19px;margin-bottom:4px}
+.bk p{margin:0 0 10px;font-size:14px;color:var(--mute)}
+.bkrow{display:flex;gap:8px;flex-wrap:wrap}
+label.btn{display:inline-flex;align-items:center;cursor:pointer}
+</style>
+<section class="wrap bk" id="bk" hidden>
+  <h3>백업</h3>
+  <p id="bkMsg">기록은 이 폰 브라우저에 저장돼요. 가끔 백업 파일을 받아두면 폰을 바꾸거나 인터넷 기록을 지워도 되살릴 수 있어요.</p>
+  <div class="bkrow"><button class="btn pri" id="bkOut">백업 파일 저장</button><label class="btn"><input type="file" id="bkIn" accept="application/json,.json" hidden>백업 불러오기</label></div>
+</section>
+<button class="fab" id="fab">+ 기록하기</button>
+
+<style>
+.ov{position:fixed;inset:0;height:100vh;height:100dvh;z-index:10;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(24px);opacity:0}}
+.sh{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px;background:var(--bg);border-bottom:3px solid var(--ink)}
+.sh b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:20px}
+.ghost{min-height:44px;padding:0 12px;border:0;background:none;font-weight:700}
+.sheet{max-width:640px;margin:0 auto;padding:0 0 40px}
+.body{padding:16px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.seg button{min-height:42px;padding:0 13px;border:2px solid var(--c);background:transparent;color:var(--ink);font-weight:700}
+.seg button[aria-pressed=true]{background:var(--c);color:#fff}
+.f{display:block;margin-bottom:16px}
+.f>span{display:block;font-weight:700;font-size:15px;margin-bottom:6px}
+.f input,.f textarea{width:100%;font-size:16px;padding:10px 12px;border:2px solid var(--ink);background:var(--paper);border-radius:0;resize:vertical}
+.f small{display:block;color:var(--mute);font-size:13px;margin-top:4px}
+.imgs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}
+.imgs:empty{display:none}
+.th{position:relative;aspect-ratio:1;border:2px solid var(--ink);background:var(--soft)}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.th button{position:absolute;top:0;right:0;width:32px;height:32px;border:0;background:var(--ink);color:var(--bg);font-weight:700}
+.add{display:flex;align-items:center;justify-content:center;min-height:56px;border:2.5px dashed var(--ink);font-weight:700;cursor:pointer;background:radial-gradient(var(--tone) 1.2px,transparent 1.4px) 0 0/7px 7px}
+.grp{font-size:13px;color:var(--mute);margin:8px 0 4px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{min-height:36px;padding:0 11px;border:2px solid var(--tone);background:var(--paper);font-size:14px}
+.chips button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.row{display:flex;gap:8px;margin-top:10px}
+.row input{flex:1;min-height:44px;font-size:16px;padding:0 12px;border:2px solid var(--ink);background:var(--paper);border-radius:0}
+</style>
+<div class="ov" id="ed" hidden>
+  <form class="sheet" id="edf">
+    <header class="sh"><button type="button" class="ghost" data-close>취소</button><b id="edT">새 기록</b><button class="btn pri" type="submit" id="saveBtn">저장</button></header>
+    <div class="body">
+      <div class="seg" id="tsel" role="group" aria-label="기록 종류"></div>
+      <label class="f"><span>제목</span><input id="fTitle" maxlength="80" placeholder="예: 로우앵글로 위압감 주기"></label>
+      <label class="f" id="wWork"><span>작품명 · 화수</span><input id="fWork" maxlength="80" placeholder="예: 좋아하는 웹툰 32화"></label>
+      <div class="f"><span>그림 · 캡처</span>
+        <div class="imgs" id="imgs"></div>
+        <label class="add" id="addImg"><input type="file" id="fImg" accept="image/*" multiple hidden>+ 사진 추가 (갤러리·카메라)</label>
+        <small id="imgMsg"></small></div>
+      <label class="f"><span id="bodyL">메모</span><textarea id="fBody" rows="4"></textarea></label>
+      <label class="f" id="wGood"><span>잘된 점</span><textarea id="fGood" rows="2" placeholder="이번에 마음에 든 부분"></textarea></label>
+      <label class="f" id="wFix"><span id="fixL">수정</span><textarea id="fFix" rows="3" placeholder="한 줄에 하나씩 — 나중에 체크리스트로 모여요"></textarea></label>
+      <div class="f"><span>연출 태그</span><div id="tagPick"></div>
+        <div class="row"><input id="fTag" maxlength="20" placeholder="태그 직접 추가"><button type="button" class="btn" id="addTag">추가</button></div></div>
+    </div>
+  </form>
+</div>
+
+<style>
+.dimgs img{display:block;width:100%;border-bottom:3px solid var(--ink)}
+.dt h2{font-size:28px;margin:8px 0 4px}
+.blk{margin-top:18px}
+.blk h4{margin:0 0 6px;font-size:15px}
+.blk p{margin:0;white-space:pre-wrap}
+.dfix{display:grid;gap:8px}
+.acts{display:flex;gap:8px;margin-top:26px;flex-wrap:wrap}
+.btn.danger{border-color:var(--red);color:var(--red)}
+.btn.danger.sure{background:var(--red);color:#fff}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:20;background:var(--ink);color:var(--bg);padding:10px 16px;font-size:15px;font-weight:700;max-width:90vw}
+</style>
+<div class="ov" id="dt" hidden><div class="sheet"><header class="sh"><button class="ghost" data-close>← 목록</button><b>기록 보기</b><button class="btn" id="dEdit">편집</button></header><div class="dimgs" id="dImgs"></div><div class="body dt" id="dBody"></div></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+{
+const TYPES=[{k:'practice',n:'연습',c:'#ff3d2e'},{k:'concept',n:'개념',c:'#2b6bff'},{k:'ref',n:'레퍼런스',c:'#e07b00'},{k:'feedback',n:'피드백',c:'#0a8f92'},{k:'idea',n:'아이디어',c:'#d6338c'},{k:'memo',n:'한 줄',c:'#4a4a4a'}];
+const T=Object.fromEntries(TYPES.map(t=>[t.k,t]));
+const FORM={
+  practice:{body:'오늘 연습한 것',ph:'어떤 장면을, 어떤 연출로 그렸나요?',good:1,fix:'수정'},
+  concept:{body:'배운 개념',ph:'내 말로 한 줄 정리 + 언제 쓰는지 예시',good:0,fix:null},
+  ref:{body:'왜 좋았나요?',ph:'컷 크기·앵글·여백·말풍선 위치를 뜯어보기',good:0,fix:'내 그림에 써볼 것',work:1},
+  feedback:{body:'받은 피드백',ph:'누구에게/어디서 들었는지, 들은 내용',good:1,fix:'수정'},
+  idea:{body:'장면 아이디어',ph:'장면 설명, 콘티 메모, 대사',good:0,fix:null},
+  memo:{body:'한 줄 메모',ph:'예: 컷의 순서는 정보의 순서, 숏의 흐름은 감정의 흐름',good:0,fix:null}};
+const TAGS={'앵글':['아이레벨','하이앵글','로우앵글','버드아이','더치앵글'],'샷':['익스트림 클로즈업','클로즈업','바스트샷','풀샷','롱샷'],'연출':['컷 크기','여백·스크롤','말풍선','시선 흐름','템포','효과선','장면 전환','감정 표현','대화 장면','액션']};
+const MISSIONS=['로우앵글 한 컷으로 인물의 위압감 보여주기','같은 대사를 클로즈업·풀샷 두 버전으로 그려 비교하기','"문을 연다"를 3컷으로, 최대한 긴장감 있게','말풍선 없이 감정이 전달되는 2컷','세로 스크롤 여백만으로 시간이 흐른 느낌 내기','좋아하는 웹툰 한 화에서 컷 크기 변화만 따라 그려보기','대화 장면 4컷 — 180도 법칙 지키기','액션 하나를 예비 동작→동작→결과 3컷으로','같은 장소를 롱샷→바스트→클로즈업으로 들어가기','효과선 없이 속도감 내기','버드아이뷰로 혼자 남은 느낌 표현하기','아무 말 없는 컷 하나로 템포 늦추기','반전 장면: 마지막 컷만 크게','손 클로즈업만으로 감정 보여주기','회상으로 넘어가는 전환 컷 만들기','말풍선 3개가 헷갈리지 않게 읽히는 배치','4컷짜리 장면을 2컷으로 압축해보기','더치앵글로 불안한 분위기 한 컷'];
+const LK='ydnote.v1',$=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dk=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+const fmt=ts=>{const d=new Date(ts);return (d.getMonth()+1)+'월 '+d.getDate()+'일'};
+const src=r=>String(r).startsWith('data:image/')?r:'/_blob/'+r;
+const use=n=>window.claude&&typeof window.claude.use==='function'?window.claude.use(n):Promise.resolve(null);
+let notes=[],mode='loading',col=null,assets=null,filter='all',q='',tagF='',draft=null,curId=null,mi=Math.floor(Math.random()*MISSIONS.length),busy=false;
+
+const toast=m=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2600)};
+const setStatus=m=>{$('#status').textContent=m;$('#status').hidden=!m};
+/* 기기 저장: IndexedDB(사진까지 넉넉히), 안 되면 localStorage */
+const idb=(()=>{let p;const open=()=>p||(p=new Promise((ok,no)=>{const r=indexedDB.open('ydnote',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}));
+  const tx=(m,f)=>open().then(d=>new Promise((ok,no)=>{const t=d.transaction('kv',m),q=f(t.objectStore('kv'));t.oncomplete=()=>ok(q.result);t.onerror=()=>no(t.error);t.onabort=()=>no(t.error)}));
+  return{get:k=>tx('readonly',s=>s.get(k)),set:(k,v)=>tx('readwrite',s=>s.put(v,k))}})();
+const persist=async()=>{
+  try{await idb.set('notes',notes);return true}catch(e){}
+  try{localStorage.setItem(LK,JSON.stringify(notes));return true}catch(e){toast('저장 공간이 부족해요. 백업 후 사진 수를 줄여주세요.');return false}
+};
+function bkInfo(){
+  let last=0;try{last=+localStorage.getItem(LK+'.bk')||0}catch(e){}
+  const d=last?Math.floor((Date.now()-last)/864e5):-1;
+  $('#bkMsg').textContent='기록은 이 폰 브라우저에 저장돼요. '+(last?`마지막 백업: ${d?d+'일 전':'오늘'}.`:'아직 백업한 적이 없어요.')+' 일주일에 한 번 백업 파일을 받아두면 폰을 바꾸거나 인터넷 기록을 지워도 되살릴 수 있어요.';
+}
+$('#bkOut').addEventListener('click',()=>{
+  const b=new Blob([JSON.stringify({app:'ydnote',v:1,at:Date.now(),notes})],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='yeonchul-note-backup-'+dk(Date.now())+'.json';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  try{localStorage.setItem(LK+'.bk',Date.now())}catch(e){}bkInfo();toast('백업 파일을 저장했어요 (다운로드 폴더)');
+});
+$('#bkIn').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const d=JSON.parse(await f.text()),arr=Array.isArray(d)?d:d.notes;if(!Array.isArray(arr))throw 0;
+    const m=new Map(notes.map(n=>[n.id,n]));let c=0;
+    arr.forEach(n=>{if(n&&typeof n.id==='string'&&T[n.type]&&!m.has(n.id)){
+      m.set(n.id,{...n,at:+n.at||Date.now(),tags:Array.isArray(n.tags)?n.tags.map(String):[],fix:Array.isArray(n.fix)?n.fix.map(x=>({t:String(x.t||''),done:!!x.done})):[],imgs:Array.isArray(n.imgs)?n.imgs.filter(r=>typeof r==='string'&&r.startsWith('data:image/')):[]});c++}});
+    notes=[...m.values()];await persist();render();toast(c?c+'개 기록을 불러왔어요':'새로 불러올 기록이 없어요 (이미 다 있어요)');
+  }catch(err){toast('백업 파일을 읽지 못했어요')}
+});
+
+async function saveNote(n){
+  if(mode==='db'){await col.doc(n.id).set(n)}
+  else{const i=notes.findIndex(x=>x.id===n.id);if(i>=0)notes[i]=n;else notes.push(n);render();await persist()}
+}
+async function removeNote(id){
+  if(mode==='db'){await col.doc(id).delete()}
+  else{notes=notes.filter(x=>x.id!==id);render();await persist()}
+}
+const errMsg=e=>e&&e.code==='quota_exceeded'?'저장 공간이 가득 찼어요. 오래된 기록을 정리해주세요.':'저장하지 못했어요. 잠시 뒤 다시 시도해주세요.';
+
+function stats(){
+  const now=new Date(),mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-((now.getDay()+6)%7)).getTime();
+  $('#sWeek').textContent=notes.filter(n=>n.at>=mon).length;$('#sAll').textContent=notes.length;
+  const days=new Set(notes.map(n=>dk(n.at)));let s=0,d=new Date();
+  if(!days.has(dk(d)))d.setDate(d.getDate()-1);
+  while(days.has(dk(d))){s++;d.setDate(d.getDate()-1)}
+  $('#sStreak').textContent=s;
+}
+function tabs(){
+  const all=[{k:'all',n:'전체'},...TYPES];
+  $('#tabs').innerHTML=all.map(t=>`<button data-tab="${t.k}" aria-pressed="${filter===t.k}">${t.n}</button>`).join('')+`<button class="fixtab" data-tab="fix" aria-pressed="${filter==='fix'}">수정 모음</button>`;
+  arrows();
+}
+function card(n){
+  if(n.type==='memo')return `<button class="card memo" data-open="${esc(n.id)}"><div class="cb"><div class="meta"><span class="badge" style="--c:${T.memo.c}">한 줄</span><span>${fmt(n.at)}</span></div><q>${esc(n.body||n.title)}</q>${(n.tags||[]).length?`<div class="tags">${n.tags.slice(0,5).map(g=>`<span>#${esc(g)}</span>`).join('')}</div>`:''}</div></button>`;
+  const t=T[n.type]||T.practice,im=(n.imgs||[])[0],open=(n.fix||[]).filter(f=>!f.done).length;
+  return `<button class="card" data-open="${esc(n.id)}">${im?`<img src="${esc(src(im))}" alt="" loading="lazy">`:''}<div class="cb"><div class="meta"><span class="badge" style="--c:${t.c}">${t.n}</span><span>${fmt(n.at)}</span>${n.work?`<span>${esc(n.work)}</span>`:''}${open?`<span class="fixn">수정 ${open}</span>`:''}</div><h3>${esc(n.title||'제목 없음')}</h3>${n.body?`<p>${esc(n.body)}</p>`:''}${(n.tags||[]).length?`<div class="tags">${n.tags.slice(0,5).map(g=>`<span>#${esc(g)}</span>`).join('')}</div>`:''}</div></button>`;
+}
+function render(){
+  stats();tabs();
+  const pill=$('#tagPill');pill.hidden=!tagF;pill.textContent='#'+tagF+'  ✕';
+  const L=$('#list');
+  if(mode==='loading'){L.innerHTML='';return}
+  if(filter==='fix'){
+    const items=[];notes.forEach(n=>(n.fix||[]).forEach((f,i)=>items.push({n,f,i})));
+    items.sort((a,b)=>(a.f.done-b.f.done)||(b.n.at-a.n.at));
+    const todo=items.filter(x=>!x.f.done).length;
+    L.innerHTML=items.length?`<p class="sub">남은 ${todo}개 · 다음 연습 때 하나씩 지워보세요</p>`+items.map(x=>`<label class="fixitem${x.f.done?' done':''}"><input type="checkbox" data-fix="${esc(x.n.id)}" data-i="${x.i}" ${x.f.done?'checked':''}><div><span>${esc(x.f.t)}</span><button type="button" data-open="${esc(x.n.id)}">${esc(x.n.title||'제목 없음')} · ${fmt(x.n.at)}</button></div></label>`).join(''):`<div class="empty"><h3>수정할 게 아직 없어요</h3>연습·피드백 기록에 '수정'을 적으면 여기 체크리스트로 모여요.</div>`;
+    return;
+  }
+  const qq=q.trim().toLowerCase();
+  const rows=notes.filter(n=>(filter==='all'||n.type===filter)&&(!tagF||(n.tags||[]).includes(tagF))&&(!qq||[n.title,n.body,n.work,n.good,...(n.tags||[])].join(' ').toLowerCase().includes(qq))).sort((a,b)=>b.at-a.at);
+  L.innerHTML=rows.length?rows.map(card).join(''):notes.length?`<div class="empty"><h3>조건에 맞는 기록이 없어요</h3>검색어나 태그를 바꿔보세요.</div>`:`<div class="empty"><h3>첫 컷을 올려볼까요?</h3>위 미션 하나 그려보고, 사진 찍어서 '+ 기록하기'로 남기면 끝이에요.</div>`;
+}
+
+/* ---------- 편집 ---------- */
+function openEd(n,preset){
+  draft=n?JSON.parse(JSON.stringify(n)):{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),type:'practice',title:'',work:'',body:'',good:'',fix:[],tags:[],imgs:[],at:Date.now(),...preset};
+  $('#edT').textContent=n?'기록 편집':'새 기록';
+  $('#fTitle').value=draft.title||'';$('#fWork').value=draft.work||'';$('#fBody').value=draft.body||'';$('#fGood').value=draft.good||'';$('#fFix').value=(draft.fix||[]).map(f=>f.t).join('\n');
+  edType();edImgs();edTags();show('#ed');setTimeout(()=>$('#fTitle').focus(),60);
+}
+function edType(){
+  const f=FORM[draft.type];
+  $('#tsel').innerHTML=TYPES.map(t=>`<button type="button" style="--c:${t.c}" data-type="${t.k}" aria-pressed="${draft.type===t.k}">${t.n}</button>`).join('');
+  $('#bodyL').textContent=f.body;$('#fBody').placeholder=f.ph;
+  $('#wWork').hidden=!f.work;$('#wGood').hidden=!f.good;$('#wFix').hidden=!f.fix;if(f.fix)$('#fixL').textContent=f.fix;
+}
+const maxImgs=()=>assets||mode==='local'?6:2;
+function edImgs(){
+  $('#imgs').innerHTML=draft.imgs.map((r,i)=>`<div class="th"><img src="${esc(src(r))}" alt=""><button type="button" data-rm="${i}" aria-label="사진 빼기">✕</button></div>`).join('');
+  $('#addImg').hidden=draft.imgs.length>=maxImgs();
+  $('#imgMsg').textContent=`최대 ${maxImgs()}장`+(mode==='local'?' · 이 기기에만 저장돼요':'');
+}
+function edTags(){
+  const all=Object.entries(TAGS),own=draft.tags.filter(g=>!all.some(([,a])=>a.includes(g)));
+  const chip=g=>`<button type="button" data-tag="${esc(g)}" aria-pressed="${draft.tags.includes(g)}">${esc(g)}</button>`;
+  $('#tagPick').innerHTML=all.map(([k,a])=>`<div class="grp">${k}</div><div class="chips">${a.map(chip).join('')}</div>`).join('')+(own.length?`<div class="grp">내 태그</div><div class="chips">${own.map(chip).join('')}</div>`:'');
+}
+async function shrink(file,maxW){
+  const u=URL.createObjectURL(file);
+  try{
+    const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=u});
+    const s=Math.min(1,maxW/img.naturalWidth,9000/img.naturalHeight),w=Math.round(img.naturalWidth*s),h=Math.round(img.naturalHeight*s);
+    const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);return c;
+  }finally{URL.revokeObjectURL(u)}
+}
+$('#fImg').addEventListener('change',async e=>{
+  const files=[...e.target.files].slice(0,maxImgs()-draft.imgs.length);e.target.value='';
+  for(const f of files){
+    $('#imgMsg').textContent='사진 올리는 중…';
+    try{
+      if(assets){const c=await shrink(f,1280);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));const r=await assets.upload(b);draft.imgs.push(r.id)}
+      else{const c=await shrink(f,mode==='local'?1200:640);draft.imgs.push(c.toDataURL('image/jpeg',mode==='local'?.8:.72))}
+    }catch(err){toast('사진을 올리지 못했어요.')}
+    edImgs();
+  }
+});
+$('#ed').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.type){draft.type=b.dataset.type;edType()}
+  else if(b.dataset.rm){draft.imgs.splice(+b.dataset.rm,1);edImgs()}
+  else if(b.dataset.tag!=null){const g=b.dataset.tag,i=draft.tags.indexOf(g);i>=0?draft.tags.splice(i,1):draft.tags.push(g);edTags()}
+});
+const addTag=()=>{const v=$('#fTag').value.trim().replace(/^#/,'');if(v&&!draft.tags.includes(v))draft.tags.push(v);$('#fTag').value='';edTags()};
+$('#addTag').addEventListener('click',addTag);
+$('#fTag').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addTag()}});
+$('#edf').addEventListener('submit',async e=>{
+  e.preventDefault();if(busy)return;
+  const f=FORM[draft.type],old=draft.fix||[];
+  const n={...draft,title:$('#fTitle').value.trim(),work:f.work?$('#fWork').value.trim():'',body:$('#fBody').value.trim(),good:f.good?$('#fGood').value.trim():'',
+    fix:f.fix?$('#fFix').value.split('\n').map(s=>s.trim()).filter(Boolean).map(t=>({t,done:!!(old.find(o=>o.t===t)||{}).done})):[],updated:Date.now()};
+  if(!n.title&&!n.body&&!n.imgs.length){toast('제목이나 메모, 사진 중 하나는 있어야 해요.');return}
+  busy=true;$('#saveBtn').textContent='저장 중…';
+  try{await saveNote(n);hide('#ed');toast('기록했어요');if(curId===n.id)openDt(n.id)}catch(err){toast(errMsg(err))}
+  busy=false;$('#saveBtn').textContent='저장';
+});
+
+/* ---------- 상세 ---------- */
+function openDt(id){
+  const n=notes.find(x=>x.id===id);if(!n)return;curId=id;
+  const t=T[n.type]||T.practice,f=FORM[n.type]||FORM.practice;
+  $('#dImgs').innerHTML=(n.imgs||[]).map(r=>`<img src="${esc(src(r))}" alt="">`).join('');
+  $('#dBody').innerHTML=`<div class="meta"><span class="badge" style="--c:${t.c}">${t.n}</span><span>${fmt(n.at)}</span>${n.work?`<span>${esc(n.work)}</span>`:''}</div>${n.type==='memo'?`<p class="qbig">${esc(n.body||n.title)}</p>`:`<h2>${esc(n.title||'제목 없음')}</h2>`}`
+   +(n.body&&n.type!=='memo'?`<div class="blk"><h4>${f.body}</h4><p>${esc(n.body)}</p></div>`:'')
+   +(n.good?`<div class="blk"><h4>잘된 점</h4><p>${esc(n.good)}</p></div>`:'')
+   +((n.fix||[]).length?`<div class="blk"><h4>${f.fix||'수정'}</h4><div class="dfix">${n.fix.map((x,i)=>`<label class="fixitem${x.done?' done':''}"><input type="checkbox" data-fix="${esc(n.id)}" data-i="${i}" ${x.done?'checked':''}><div><span>${esc(x.t)}</span></div></label>`).join('')}</div></div>`:'')
+   +((n.tags||[]).length?`<div class="blk"><h4>연출 태그</h4><div class="tags">${n.tags.map(g=>`<button data-tf="${esc(g)}">#${esc(g)}</button>`).join('')}</div></div>`:'')
+   +`<div class="acts"><button class="btn danger" id="dDel">삭제</button></div>`;
+  show('#dt');
+}
+$('#dEdit').addEventListener('click',()=>{const n=notes.find(x=>x.id===curId);if(n){hide('#dt');openEd(n)}});
+$('#dt').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.tf){tagF=b.dataset.tf;filter='all';hide('#dt');render();scrollTo(0,0)}
+  else if(b.id==='dDel'){
+    if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='정말 삭제할까요? 한 번 더 누르기';return}
+    try{await removeNote(curId);hide('#dt');toast('삭제했어요')}catch(err){toast('삭제하지 못했어요.')}
+  }
+});
+async function toggleFix(id,i){
+  const n=notes.find(x=>x.id===id);if(!n||!n.fix[i])return;
+  const fix=n.fix.map((x,j)=>j===i?{t:x.t,done:!x.done}:{t:x.t,done:x.done});
+  try{await saveNote({...n,fix,updated:Date.now()})}catch(err){toast(errMsg(err))}
+  if(!$('#dt').hidden)openDt(id);
+}
+document.addEventListener('change',e=>{const c=e.target;if(c.dataset&&c.dataset.fix)toggleFix(c.dataset.fix,+c.dataset.i)});
+
+/* ---------- 공통 ---------- */
+function show(s){$(s).hidden=false;$(s).scrollTop=0;document.body.classList.add('lock')}
+function hide(s){$(s).hidden=true;if($('#ed').hidden&&$('#dt').hidden)document.body.classList.remove('lock')}
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>hide('#'+b.closest('.ov').id)));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#ed').hidden)hide('#ed');else if(!$('#dt').hidden)hide('#dt')}});
+$('#list').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openDt(b.dataset.open)});
+function arrows(){const t=$('#tabs'),m=t.scrollWidth-t.clientWidth;$('#tL').disabled=t.scrollLeft<=2;$('#tR').disabled=t.scrollLeft>=m-2;$('#tL').hidden=$('#tR').hidden=m<=2}
+$('#tabs').addEventListener('scroll',arrows,{passive:true});
+new ResizeObserver(arrows).observe($('#tabs'));
+$('#tL').addEventListener('click',()=>$('#tabs').scrollBy({left:-$('#tabs').clientWidth*.7}));
+$('#tR').addEventListener('click',()=>$('#tabs').scrollBy({left:$('#tabs').clientWidth*.7}));
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){filter=b.dataset.tab;render()}});
+$('#q').addEventListener('input',e=>{q=e.target.value;render()});
+$('#tagPill').addEventListener('click',()=>{tagF='';render()});
+$('#fab').addEventListener('click',()=>openEd(null,filter!=='all'&&filter!=='fix'?{type:filter}:{}));
+const qm=$('#qm');
+qm.addEventListener('input',()=>{qm.style.height='auto';qm.style.height=Math.min(qm.scrollHeight,140)+'px'});
+qm.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#qf').requestSubmit()}});
+$('#qf').addEventListener('submit',async e=>{
+  e.preventDefault();const v=qm.value.trim();if(!v||busy)return;busy=true;
+  const n={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),type:'memo',title:'',work:'',body:v,good:'',fix:[],tags:[],imgs:[],at:Date.now(),updated:Date.now()};
+  try{await saveNote(n);qm.value='';qm.style.height='';toast('메모했어요')}catch(err){toast(errMsg(err))}
+  busy=false;
+});
+const mShow=()=>$('#mText').textContent=MISSIONS[mi];
+$('#mNext').addEventListener('click',()=>{mi=(mi+1+Math.floor(Math.random()*(MISSIONS.length-1)))%MISSIONS.length;mShow()});
+$('#mGo').addEventListener('click',()=>openEd(null,{type:'practice',title:MISSIONS[mi],tags:[]}));
+mShow();render();
+
+(async()=>{
+  const timer=setTimeout(()=>{if(mode==='loading')setStatus('저장소 연결이 늦어지고 있어요…')},10000);
+  let db=null,user=null,uid=null;
+  try{[db,user]=await Promise.all([use('db'),use('user')]);uid=user?await user.id():null}catch(e){}
+  if(db&&uid){
+    try{assets=await use('assets')}catch(e){assets=null}
+    col=db.collection('data/users/'+uid);mode='db';
+    col.onSnapshot(s=>{clearTimeout(timer);notes=s.docs.map(d=>({...d.data(),id:d.id}));if(!s.metadata.fromCache)setStatus('');render()},
+      ()=>{clearTimeout(timer);setStatus('저장소에 연결할 수 없어요. 잠시 뒤 다시 열어주세요.');render()});
+  }else{
+    clearTimeout(timer);mode='local';
+    let got=null;try{got=await idb.get('notes')}catch(e){}
+    if(!Array.isArray(got)){try{got=JSON.parse(localStorage.getItem(LK)||'null')}catch(e){}}
+    notes=Array.isArray(got)?got:[];
+    try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(e){}
+    setStatus('');$('#bk').hidden=false;bkInfo();render();
+  }
+})();
+}
+</script>
+</body>
+</html>
